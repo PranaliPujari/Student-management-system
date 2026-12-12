@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Departments | SIMS{% endblock %}
+{% block page_title %}Departments{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Add Department</h6>
+      <form method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+        <div class="mb-2">
+          <label class="form-label small">Code *</label>
+          <input type="text" name="code" class="form-control" placeholder="e.g. CS" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Department Name *</label>
+          <input type="text" name="name" class="form-control" placeholder="Computer Science" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Head of Department</label>
+          <input type="text" name="head_of_department" class="form-control" placeholder="Dr. Elena Vance">
+        </div>
+        <div class="mb-3">
+          <label class="form-label small">Description</label>
+          <textarea name="description" rows="2" class="form-control"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Create Department</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Academic Departments ({{ departments|length }})</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr><th>Code</th><th>Name</th><th>HOD</th><th>Courses</th><th>Students</th></tr>
+          </thead>
+          <tbody>
+            {% for d in departments %}
+            <tr>
+              <td class="fw-semibold">{{ d.code }}</td>
+              <td>
+                <div class="fw-medium">{{ d.name }}</div>
+                <div class="text-muted">{{ d.description or '' }}</div>
+              </td>
+              <td>{{ d.head_of_department or '—' }}</td>
+              <td>{{ d.courses|length }}</td>
+              <td>{{ d.students|length }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-muted text-center">No departments created.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

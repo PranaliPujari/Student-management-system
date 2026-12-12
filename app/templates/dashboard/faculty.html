@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}Faculty Dashboard | SIMS{% endblock %}
+{% block page_title %}Faculty Dashboard{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small">Assigned Subjects</div>
+        <div class="fs-3 fw-bold">{{ assigned_subjects|length }}</div>
+      </div>
+      <div class="kpi-icon bg-primary-subtle text-primary"><i class="bi bi-journals"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small">Enrolled Students</div>
+        <div class="fs-3 fw-bold">{{ enrolled_count }}</div>
+      </div>
+      <div class="kpi-icon bg-success-subtle text-success"><i class="bi bi-people"></i></div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="kpi-card d-flex align-items-center justify-content-between">
+      <div>
+        <div class="text-muted small">Upcoming Exams</div>
+        <div class="fs-3 fw-bold">{{ upcoming_exams|length }}</div>
+      </div>
+      <div class="kpi-icon bg-warning-subtle text-warning"><i class="bi bi-journal-check"></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="sis-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0">My Assigned Subjects</h6>
+        <a href="{{ url_for('attendance.mark_attendance') }}" class="btn btn-sm btn-primary">Mark Daily Attendance</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Code</th>
+              <th>Subject</th>
+              <th>Course</th>
+              <th>Sem</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for subj in assigned_subjects %}
+            <tr>
+              <td class="fw-semibold">{{ subj.code }}</td>
+              <td>{{ subj.name }}</td>
+              <td>{{ subj.course.code }}</td>
+              <td>{{ subj.semester }}</td>
+              <td>
+                <a href="{{ url_for('attendance.mark_attendance', subject_id=subj.id) }}" class="btn btn-sm btn-outline-primary">Attendance</a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-muted text-center py-3">No subjects currently assigned.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sis-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0">Examinations &amp; Marks Entry</h6>
+        <a href="{{ url_for('exams.create_exam') }}" class="btn btn-sm btn-outline-primary">Schedule Exam</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Examination</th>
+              <th>Date</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ex in all_exams %}
+            <tr>
+              <td>
+                <div class="fw-medium">{{ ex.title }}</div>
+                <div class="text-muted">{{ ex.subject.code }} &bull; Max {{ ex.max_marks }}</div>
+              </td>
+              <td>{{ ex.exam_date }}</td>
+              <td><span class="badge text-bg-{{ 'success' if ex.is_published else 'secondary' }}">{{ 'Published' if ex.is_published else 'Draft' }}</span></td>
+              <td class="text-end"><a href="{{ url_for('exams.enter_marks', exam_id=ex.id) }}" class="btn btn-sm btn-primary">Enter Marks</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-muted text-center py-3">No examinations scheduled.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sis-card p-4 mb-4">
+      <h6 class="fw-semibold mb-3">Teaching Schedule</h6>
+      <div class="list-group list-group-flush small">
+        {% for slot in timetable_entries %}
+        <div class="list-group-item px-0 d-flex justify-content-between align-items-center">
+          <div>
+            <div class="fw-semibold">{{ slot.subject.code }} - {{ slot.subject.name }}</div>
+            <div class="text-muted">{{ slot.day_of_week }} &bull; {{ slot.start_time }} - {{ slot.end_time }}</div>
+          </div>
+          <span class="badge text-bg-light border">{{ slot.classroom or 'TBA' }}</span>
+        </div>
+        {% else %}
+        <div class="text-muted">No classes scheduled yet.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Institutional Announcements</h6>
+      {% for ann in announcements %}
+      <div class="border-bottom pb-2 mb-2 small">
+        <div class="d-flex justify-content-between">
+          <span class="fw-semibold">{{ ann.title }}</span>
+          <span class="badge text-bg-light border">{{ ann.category }}</span>
+        </div>
+        <div class="text-muted mt-1">{{ ann.content }}</div>
+      </div>
+      {% else %}
+      <div class="text-muted small">No announcements.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

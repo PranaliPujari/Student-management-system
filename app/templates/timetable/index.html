@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Timetable | SIMS{% endblock %}
+{% block page_title %}Class Timetable{% endblock %}
+
+{% block content %}
+{% if current_user.role == 'admin' %}
+<div class="row g-4 mb-4">
+  <div class="col-lg-4">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Add Class Schedule</h6>
+      <form method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+        <div class="mb-2">
+          <label class="form-label small">Subject *</label>
+          <select name="subject_id" class="form-select" required>
+            <option value="">Select Subject...</option>
+            {% for sub in subjects %}
+            <option value="{{ sub.id }}">{{ sub.code }} — {{ sub.name }} ({{ sub.course.code }} S{{ sub.semester }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Faculty (optional override)</label>
+          <select name="faculty_id" class="form-select">
+            <option value="">Use Subject Default</option>
+            {% for f in faculty_list %}
+            <option value="{{ f.id }}">{{ f.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Day of Week *</label>
+          <select name="day_of_week" class="form-select" required>
+            {% for day in days %}
+            <option value="{{ day }}">{{ day }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small">Start Time *</label>
+            <input type="text" name="start_time" class="form-control" placeholder="09:00" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small">End Time *</label>
+            <input type="text" name="end_time" class="form-control" placeholder="10:30" required>
+          </div>
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label class="form-label small">Classroom</label>
+            <input type="text" name="classroom" class="form-control" placeholder="Room 301">
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Academic Year</label>
+            <input type="text" name="academic_year" class="form-control" value="2026-2027">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Add Schedule Slot</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sis-card p-4 mb-3">
+      <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-5">
+          <label class="form-label small text-muted">Filter Course</label>
+          <select name="course_id" class="form-select">
+            <option value="">All Courses</option>
+            {% for c in courses %}
+            <option value="{{ c.id }}" {% if filters.course_id == c.id %}selected{% endif %}>{{ c.code }} — {{ c.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small text-muted">Semester</label>
+          <input type="number" name="semester" class="form-control" value="{{ filters.semester or '' }}" placeholder="All Semesters">
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+          <button type="submit" class="btn btn-primary w-100">Filter</button>
+          <a href="{{ url_for('timetable.index') }}" class="btn btn-outline-secondary">Reset</a>
+        </div>
+      </form>
+    </div>
+{% endif %}
+
+<div class="row g-3">
+  {% for day in days %}
+  <div class="col-md-6 col-xl-4">
+    <div class="sis-card p-3 h-100">
+      <h6 class="fw-bold text-primary border-bottom pb-2 mb-3">{{ day }}</h6>
+      {% for slot in by_day[day] %}
+      <div class="border rounded-3 p-2 mb-2 bg-light small">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="fw-semibold">{{ slot.subject.code }} — {{ slot.subject.name }}</div>
+            <div class="text-muted">{{ slot.start_time }} - {{ slot.end_time }} &bull; {{ slot.classroom or 'TBA' }}</div>
+            <div class="text-muted">
+              {{ slot.course.code }} Sem {{ slot.semester }}
+              {% if slot.faculty %}&bull; {{ slot.faculty.full_name }}{% endif %}
+            </div>
+          </div>
+          {% if current_user.role == 'admin' %}
+          <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="entry_id" value="{{ slot.id }}">
+            <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Delete"><i class="bi bi-trash"></i></button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% else %}
+      <div class="text-muted small">No classes scheduled.</div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if current_user.role == 'admin' %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

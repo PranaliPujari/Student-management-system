@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }} | SIMS{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sis-card p-4 text-center">
+      {% if student.photo_path %}
+        <img src="{{ url_for('static', filename=student.photo_path) }}" class="avatar-lg mx-auto mb-3" alt="{{ student.full_name }}">
+      {% else %}
+        <div class="avatar-lg mx-auto mb-3">{{ student.first_name[0] }}{{ student.last_name[0] }}</div>
+      {% endif %}
+      <h5 class="fw-bold mb-1">{{ student.full_name }}</h5>
+      <div class="text-primary fw-semibold mb-2">{{ student.registration_id }}</div>
+      <span class="badge text-bg-{{ 'success' if student.status == 'active' else 'secondary' }} mb-3">{{ student.status|title }}</span>
+
+      <div class="text-start small border-top pt-3">
+        <div class="mb-2"><strong>Department:</strong> {{ student.department.name }}</div>
+        <div class="mb-2"><strong>Course:</strong> {{ student.course.name }} ({{ student.course.code }})</div>
+        <div class="mb-2"><strong>Semester:</strong> {{ student.current_semester }} ({{ student.academic_year }})</div>
+        <div class="mb-2"><strong>Email:</strong> {{ student.email }}</div>
+        <div class="mb-2"><strong>Phone:</strong> {{ student.phone or '—' }}</div>
+        <div class="mb-2"><strong>DOB:</strong> {{ student.date_of_birth or '—' }}</div>
+        <div class="mb-2"><strong>Guardian:</strong> {{ student.guardian_name or '—' }} ({{ student.guardian_phone or '—' }})</div>
+        <div class="mb-2"><strong>Address:</strong> {{ student.address or '—' }}</div>
+        {% if student.document_path %}
+        <div class="mt-3">
+          <a href="{{ url_for('static', filename=student.document_path) }}" target="_blank" class="btn btn-sm btn-outline-primary w-100">
+            <i class="bi bi-file-earmark-text me-1"></i> View Uploaded Document
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if current_user.role == 'admin' %}
+      <div class="mt-3 d-grid gap-2">
+        <a href="{{ url_for('students.edit_student', student_id=student.id) }}" class="btn btn-primary btn-sm">Edit Profile</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="row g-3 mb-4">
+      <div class="col-md-4">
+        <div class="kpi-card">
+          <div class="text-muted small">Overall Attendance</div>
+          <div class="fs-4 fw-bold text-{{ 'danger' if att_stats.total > 0 and att_stats.percentage < 75 else 'success' }}">{{ att_stats.percentage }}%</div>
+          <div class="small text-muted">{{ att_stats.present }}/{{ att_stats.total }} classes</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="kpi-card">
+          <div class="text-muted small">Enrolled Subjects</div>
+          <div class="fs-4 fw-bold">{{ enrollments|length }}</div>
+          <div class="small text-muted">Current academic cycle</div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="kpi-card">
+          <div class="text-muted small">Pending Fee Balance</div>
+          <div class="fs-4 fw-bold text-{{ 'warning' if fee_summary.total_pending > 0 else 'success' }}">${{ "{:,.2f}".format(fee_summary.total_pending) }}</div>
+          <div class="small text-muted">Paid ${{ "{:,.2f}".format(fee_summary.total_paid) }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sis-card p-4 mb-4">
+      <h6 class="fw-semibold mb-3">Subject Attendance Breakdown</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Subject</th><th>Present</th><th>Absent</th><th>Leave</th><th>Percentage</th></tr>
+          </thead>
+          <tbody>
+            {% for row in subject_attendance %}
+            <tr>
+              <td>{{ row.subject.code }} — {{ row.subject.name }}</td>
+              <td>{{ row.stats.present }}</td>
+              <td>{{ row.stats.absent }}</td>
+              <td>{{ row.stats.on_leave }}</td>
+              <td><span class="badge text-bg-{{ 'danger' if row.stats.total > 0 and row.stats.percentage < 75 else 'success' }}">{{ row.stats.percentage }}%</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-muted text-center">No enrollments recorded.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Examination Results</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr><th>Examination</th><th>Subject</th><th>Marks</th><th>Grade</th><th>Status</th></tr>
+          </thead>
+          <tbody>
+            {% for r in results %}
+            <tr>
+              <td>{{ r.examination.title }}</td>
+              <td>{{ r.subject.code }}</td>
+              <td>{{ r.marks_obtained }}/{{ r.max_marks }} ({{ r.percentage }}%)</td>
+              <td class="fw-bold">{{ r.grade }}</td>
+              <td><span class="badge text-bg-{{ 'success' if r.status == 'Pass' else 'danger' }}">{{ r.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-muted text-center">No results available.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

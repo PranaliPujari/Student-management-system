@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Students | SIMS{% endblock %}
+{% block page_title %}Student Directory{% endblock %}
+
+{% block content %}
+<div class="sis-card p-4 mb-4">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-4">
+      <label class="form-label small text-muted mb-1">Search</label>
+      <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Reg ID, name, or email...">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Department</label>
+      <select name="department_id" class="form-select">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+        <option value="{{ d.id }}" {% if filters.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Course</label>
+      <select name="course_id" class="form-select">
+        <option value="">All Courses</option>
+        {% for c in courses %}
+        <option value="{{ c.id }}" {% if filters.course_id == c.id %}selected{% endif %}>{{ c.code }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-1">
+      <label class="form-label small text-muted mb-1">Status</label>
+      <select name="status" class="form-select">
+        <option value="">All</option>
+        <option value="active" {% if filters.status == 'active' %}selected{% endif %}>Active</option>
+        <option value="inactive" {% if filters.status == 'inactive' %}selected{% endif %}>Inactive</option>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100">Filter</button>
+      <a href="{{ url_for('students.list_students') }}" class="btn btn-outline-secondary">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="sis-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-semibold mb-0">Registered Students ({{ students|length }})</h6>
+    {% if current_user.role == 'admin' %}
+    <a href="{{ url_for('students.create_student') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-person-plus me-1"></i> Register New Student
+    </a>
+    {% endif %}
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small">
+      <thead class="table-light">
+        <tr>
+          <th>Student</th>
+          <th>Registration ID</th>
+          <th>Department &amp; Course</th>
+          <th>Semester</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td>
+            <div class="d-flex align-items-center gap-2">
+              {% if s.photo_path %}
+                <img src="{{ url_for('static', filename=s.photo_path) }}" class="avatar-circle" alt="">
+              {% else %}
+                <span class="avatar-circle">{{ s.first_name[0] }}{{ s.last_name[0] }}</span>
+              {% endif %}
+              <div>
+                <div class="fw-semibold">{{ s.full_name }}</div>
+                <div class="text-muted">{{ s.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td class="fw-semibold">{{ s.registration_id }}</td>
+          <td>
+            <div>{{ s.course.code }} — {{ s.course.name }}</div>
+            <div class="text-muted">{{ s.department.name }}</div>
+          </td>
+          <td>Sem {{ s.current_semester }}</td>
+          <td><span class="badge text-bg-{{ 'success' if s.status == 'active' else 'secondary' }}">{{ s.status|title }}</span></td>
+          <td class="text-end">
+            <div class="d-flex flex-wrap justify-content-end gap-1">
+              <a href="{{ url_for('students.view_student', student_id=s.id) }}" class="btn btn-sm btn-outline-primary">Profile</a>
+              {% if current_user.role == 'admin' %}
+              <a href="{{ url_for('students.edit_student', student_id=s.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+              <form method="POST" action="{{ url_for('students.toggle_status', student_id=s.id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-{{ 'warning' if s.status == 'active' else 'success' }}">
+                  {{ 'Deactivate' if s.status == 'active' else 'Activate' }}
+                </button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-4">No student records match your criteria.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

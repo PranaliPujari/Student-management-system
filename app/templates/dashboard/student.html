@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard | SIMS{% endblock %}
+{% block page_title %}Student Dashboard{% endblock %}
+
+{% block content %}
+{% if not student %}
+<div class="alert alert-warning">Student profile is not linked to this account yet.</div>
+{% else %}
+
+{% if low_attendance %}
+<div class="alert alert-danger d-flex align-items-center gap-2 mb-4">
+  <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+  <div>
+    <strong>Attendance Alert:</strong> Your overall attendance is <strong>{{ att_stats.percentage }}%</strong>, which is below the required <strong>{{ threshold }}%</strong> threshold.
+  </div>
+</div>
+{% endif %}
+
+{% if fee_summary.total_pending > 0 %}
+<div class="alert alert-warning d-flex justify-content-between align-items-center mb-4">
+  <div>
+    <i class="bi bi-wallet2 me-2"></i>
+    <strong>Fee Reminder:</strong> You have a pending fee balance of <strong>${{ "{:,.2f}".format(fee_summary.total_pending) }}</strong>.
+  </div>
+  <a href="{{ url_for('fees.payments') }}" class="btn btn-sm btn-warning">View Fee Details</a>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="text-muted small">Registration ID</div>
+      <div class="fs-5 fw-bold mt-1">{{ student.registration_id }}</div>
+      <div class="small text-muted">{{ student.course.code }} &bull; Sem {{ student.current_semester }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="text-muted small">Overall Attendance</div>
+      <div class="fs-3 fw-bold text-{{ 'danger' if low_attendance else 'success' }}">{{ att_stats.percentage }}%</div>
+      <div class="small text-muted">{{ att_stats.present }}/{{ att_stats.total }} classes present</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="text-muted small">Published Results</div>
+      <div class="fs-3 fw-bold">{{ published_results|length }}</div>
+      <div class="small text-muted">Exams graded</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="text-muted small">Fee Balance</div>
+      <div class="fs-3 fw-bold text-{{ 'warning' if fee_summary.total_pending > 0 else 'success' }}">${{ "{:,.2f}".format(fee_summary.total_pending) }}</div>
+      <div class="small text-muted">Paid: ${{ "{:,.2f}".format(fee_summary.total_paid) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="sis-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0">Subject-Wise Attendance</h6>
+        <a href="{{ url_for('attendance.view_attendance') }}" class="btn btn-sm btn-outline-primary">Detailed View</a>
+      </div>
+      {% for item in subject_attendance %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small mb-1">
+          <span class="fw-medium">{{ item.subject.code }} — {{ item.subject.name }}</span>
+          <span class="fw-semibold">{{ item.stats.percentage }}%</span>
+        </div>
+        <div class="progress" style="height: 8px;">
+          <div class="progress-bar bg-{{ 'danger' if item.stats.total > 0 and item.stats.percentage < threshold else 'success' }}" style="width: {{ item.stats.percentage }}%;"></div>
+        </div>
+      </div>
+      {% else %}
+      <div class="text-muted small">No enrolled subjects found.</div>
+      {% endfor %}
+    </div>
+
+    <div class="sis-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0">Recent Published Examination Results</h6>
+        <a href="{{ url_for('exams.results') }}" class="btn btn-sm btn-outline-primary">All Results</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Exam</th>
+              <th>Subject</th>
+              <th>Marks</th>
+              <th>Grade</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in published_results %}
+            <tr>
+              <td>{{ r.examination.title }}</td>
+              <td>{{ r.subject.code }}</td>
+              <td>{{ r.marks_obtained }}/{{ r.max_marks }} ({{ r.percentage }}%)</td>
+              <td class="fw-bold">{{ r.grade }}</td>
+              <td><span class="badge text-bg-{{ 'success' if r.status == 'Pass' else 'danger' }}">{{ r.status }}</span></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-muted text-center py-3">No published results yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sis-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0">Class Timetable</h6>
+        <a href="{{ url_for('timetable.index') }}" class="small text-decoration-none">Full Grid</a>
+      </div>
+      <div class="list-group list-group-flush small">
+        {% for slot in timetable_entries %}
+        <div class="list-group-item px-0 d-flex justify-content-between">
+          <div>
+            <div class="fw-semibold">{{ slot.subject.code }} — {{ slot.subject.name }}</div>
+            <div class="text-muted">{{ slot.day_of_week }} &bull; {{ slot.start_time }} - {{ slot.end_time }}</div>
+          </div>
+          <span class="badge text-bg-light border align-self-center">{{ slot.classroom or 'TBA' }}</span>
+        </div>
+        {% else %}
+        <div class="text-muted">No timetable entries available.</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Announcements &amp; Reminders</h6>
+      {% for ann in announcements %}
+      <div class="border-bottom pb-2 mb-2 small">
+        <div class="d-flex justify-content-between">
+          <span class="fw-semibold">{{ ann.title }}</span>
+          <span class="badge text-bg-primary-subtle text-primary">{{ ann.category }}</span>
+        </div>
+        <div class="text-muted mt-1">{{ ann.content }}</div>
+      </div>
+      {% else %}
+      <div class="text-muted small">No announcements.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

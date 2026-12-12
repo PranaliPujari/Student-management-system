@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}Fee Payments | SIMS{% endblock %}
+{% block page_title %}{{ 'My Fee Status & Payments' if student else 'Fee Payments & Receipts' }}{% endblock %}
+
+{% block content %}
+{% if student and fee_summary %}
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="kpi-card">
+      <div class="text-muted small">Total Fee Billed</div>
+      <div class="fs-3 fw-bold">${{ "{:,.2f}".format(fee_summary.total_due) }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="kpi-card">
+      <div class="text-muted small">Total Paid</div>
+      <div class="fs-3 fw-bold text-success">${{ "{:,.2f}".format(fee_summary.total_paid) }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="kpi-card">
+      <div class="text-muted small">Pending Balance</div>
+      <div class="fs-3 fw-bold text-{{ 'warning' if fee_summary.total_pending > 0 else 'success' }}">${{ "{:,.2f}".format(fee_summary.total_pending) }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="sis-card p-4 mb-4">
+  <h6 class="fw-semibold mb-3">Fee Breakdown</h6>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle small mb-0">
+      <thead class="table-light"><tr><th>Fee Item</th><th>Sem</th><th>Amount</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for item in fee_summary['items'] %}
+        <tr>
+          <td>{{ item.fee.title }}</td>
+          <td>{{ item.fee.semester }}</td>
+          <td>${{ "{:,.2f}".format(item.fee.amount) }}</td>
+          <td>${{ "{:,.2f}".format(item.paid) }}</td>
+          <td class="fw-semibold">${{ "{:,.2f}".format(item.balance) }}</td>
+          <td><span class="badge text-bg-{{ 'success' if item.status == 'Paid' else ('warning' if item.status == 'Partial' else 'danger') }}">{{ item.status }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-muted text-center">No fee items applicable.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  {% if current_user.role == 'admin' %}
+  <div class="col-lg-4">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Record Student Payment</h6>
+      <form method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2">
+          <label class="form-label small">Student *</label>
+          <select name="student_id" class="form-select" required>
+            <option value="">Select Student...</option>
+            {% for s in students %}
+            <option value="{{ s.id }}">{{ s.registration_id }} — {{ s.full_name }} ({{ s.course.code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Fee Item *</label>
+          <select name="fee_id" class="form-select" required>
+            <option value="">Select Fee...</option>
+            {% for f in fees %}
+            <option value="{{ f.id }}">{{ f.course.code }} S{{ f.semester }} — {{ f.title }} (${{ "{:,.2f}".format(f.amount) }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small">Amount Paid ($) *</label>
+            <input type="number" step="0.01" min="1" name="amount_paid" class="form-control" required>
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Payment Date</label>
+            <input type="date" name="payment_date" class="form-control">
+          </div>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small">Method</label>
+            <select name="payment_method" class="form-select">
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+              <option value="Card">Card</option>
+              <option value="Cheque">Cheque</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Transaction Ref</label>
+            <input type="text" name="transaction_ref" class="form-control" placeholder="Optional">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small">Notes</label>
+          <input type="text" name="notes" class="form-control">
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Record Payment &amp; Issue Receipt</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="{{ 'col-lg-8' if current_user.role == 'admin' else 'col-12' }}">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Payment History ({{ payments|length }})</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Receipt #</th>
+              {% if not student %}<th>Student</th>{% endif %}
+              <th>Fee Item</th>
+              <th>Amount</th>
+              <th>Date</th>
+              <th>Method</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in payments %}
+            <tr>
+              <td class="fw-semibold">{{ p.receipt_number }}</td>
+              {% if not student %}<td>{{ p.student.registration_id }} — {{ p.student.full_name }}</td>{% endif %}
+              <td>{{ p.fee.title }}</td>
+              <td class="fw-semibold">${{ "{:,.2f}".format(p.amount_paid) }}</td>
+              <td>{{ p.payment_date }}</td>
+              <td>{{ p.payment_method }}</td>
+              <td><span class="badge text-bg-{{ 'success' if p.status == 'Paid' else 'warning' }}">{{ p.status }}</span></td>
+              <td class="text-end"><a href="{{ url_for('fees.receipt', payment_id=p.id) }}" class="btn btn-sm btn-outline-primary">Receipt</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="8" class="text-muted text-center py-3">No payment records found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

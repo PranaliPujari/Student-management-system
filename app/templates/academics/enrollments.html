@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Enrollments | SIMS{% endblock %}
+{% block page_title %}Student Subject Enrollments{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Enroll Student in Subject</h6>
+      <form method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="mb-2">
+          <label class="form-label small">Student *</label>
+          <select name="student_id" class="form-select" required>
+            <option value="">Select Student...</option>
+            {% for st in students %}
+            <option value="{{ st.id }}">{{ st.registration_id }} — {{ st.full_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Subject *</label>
+          <select name="subject_id" class="form-select" required>
+            <option value="">Select Subject...</option>
+            {% for sub in subjects %}
+            <option value="{{ sub.id }}">{{ sub.code }} — {{ sub.name }} ({{ sub.course.code }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small">Academic Year</label>
+          <input type="text" name="academic_year" class="form-control" value="2026-2027">
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Enroll Student</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Active Enrollments ({{ enrollments|length }})</h6>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr><th>Reg ID</th><th>Student</th><th>Subject</th><th>Course</th><th>Sem</th><th>Year</th></tr>
+          </thead>
+          <tbody>
+            {% for e in enrollments %}
+            <tr>
+              <td class="fw-semibold">{{ e.student.registration_id }}</td>
+              <td>{{ e.student.full_name }}</td>
+              <td>{{ e.subject.code }} — {{ e.subject.name }}</td>
+              <td>{{ e.course.code }}</td>
+              <td>{{ e.semester }}</td>
+              <td>{{ e.academic_year }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-muted text-center">No enrollments yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

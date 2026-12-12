@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Reports & Analytics | SIMS{% endblock %}
+{% block page_title %}Institutional Reports &amp; Analytics{% endblock %}
+
+{% block content %}
+<div class="sis-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h6 class="fw-semibold mb-0">CSV Exports &amp; System Backup</h6>
+      <div class="small text-muted">Download structured academic, attendance, exam, and financial reports.</div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{{ url_for('reports.export_csv', report_type='students') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download me-1"></i> Students CSV</a>
+      <a href="{{ url_for('reports.export_csv', report_type='attendance') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download me-1"></i> Attendance CSV</a>
+      <a href="{{ url_for('reports.export_csv', report_type='exams') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download me-1"></i> Exams CSV</a>
+      <a href="{{ url_for('reports.export_csv', report_type='fees') }}" class="btn btn-sm btn-outline-primary"><i class="bi bi-download me-1"></i> Fees CSV</a>
+      {% if current_user.role == 'admin' %}
+      <a href="{{ url_for('reports.database_backup') }}" class="btn btn-sm btn-dark"><i class="bi bi-database-down me-1"></i> JSON Backup</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="sis-card p-4 h-100">
+      <h6 class="fw-semibold mb-3">Department-Wise Student Report</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small mb-0">
+          <thead class="table-light"><tr><th>Code</th><th>Department</th><th class="text-end">Students</th></tr></thead>
+          <tbody>
+            {% for code, name, cnt in dept_stats %}
+            <tr><td class="fw-semibold">{{ code }}</td><td>{{ name }}</td><td class="text-end fw-bold">{{ cnt }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="sis-card p-4 h-100">
+      <h6 class="fw-semibold mb-3">Course Enrollment Report (Total Subject Enrollments: {{ total_enrollments }})</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small mb-0">
+          <thead class="table-light"><tr><th>Code</th><th>Course</th><th class="text-end">Enrolled Students</th></tr></thead>
+          <tbody>
+            {% for code, name, cnt in enrollment_stats %}
+            <tr><td class="fw-semibold">{{ code }}</td><td>{{ name }}</td><td class="text-end fw-bold">{{ cnt }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="sis-card p-4 mb-4">
+  <h6 class="fw-semibold mb-3">Examination Performance Report</h6>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle small mb-0">
+      <thead class="table-light"><tr><th>Examination</th><th>Subject</th><th>Appeared</th><th>Passed</th><th>Pass Rate</th><th>Avg %</th></tr></thead>
+      <tbody>
+        {% for row in exam_perf %}
+        <tr>
+          <td class="fw-medium">{{ row.exam.title }}</td>
+          <td>{{ row.exam.subject.code }}</td>
+          <td>{{ row.appeared }}</td>
+          <td>{{ row.passed }}</td>
+          <td><span class="badge text-bg-info">{{ row.pass_rate }}%</span></td>
+          <td>{{ row.avg_percentage }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Attendance Summary &amp; Low-Attendance Alerts (&lt;{{ threshold }}%)</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small mb-0">
+          <thead class="table-light"><tr><th>Reg ID</th><th>Student</th><th>Present / Total</th><th>%</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for row in attendance_report %}
+            <tr>
+              <td class="fw-semibold">{{ row.student.registration_id }}</td>
+              <td>{{ row.student.full_name }}</td>
+              <td>{{ row.stats.present }} / {{ row.stats.total }}</td>
+              <td>{{ row.stats.percentage }}%</td>
+              <td>
+                {% if row.low_alert %}
+                  <span class="badge text-bg-danger">Alert (&lt;75%)</span>
+                {% else %}
+                  <span class="badge text-bg-success">Good</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="sis-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-semibold mb-0">Fee Collection &amp; Pending Balance Report</h6>
+        <span class="small text-muted">Paid ${{ "{:,.2f}".format(total_paid) }} / Pending ${{ "{:,.2f}".format(total_pending) }}</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small mb-0">
+          <thead class="table-light"><tr><th>Reg ID</th><th>Student</th><th>Billed</th><th>Paid</th><th>Pending</th></tr></thead>
+          <tbody>
+            {% for row in fee_report %}
+            <tr>
+              <td class="fw-semibold">{{ row.student.registration_id }}</td>
+              <td>{{ row.student.full_name }}</td>
+              <td>${{ "{:,.2f}".format(row.summary.total_due) }}</td>
+              <td class="text-success">${{ "{:,.2f}".format(row.summary.total_paid) }}</td>
+              <td class="fw-semibold text-{{ 'danger' if row.summary.total_pending > 0 else 'muted' }}">${{ "{:,.2f}".format(row.summary.total_pending) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Examination Results | SIMS{% endblock %}
+{% block page_title %}Examination Results{% endblock %}
+
+{% block content %}
+{% if exams %}
+<div class="sis-card p-4 mb-4">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label small text-muted">Filter by Examination</label>
+      <select name="exam_id" class="form-select">
+        <option value="">All Examinations</option>
+        {% for ex in exams %}
+        <option value="{{ ex.id }}" {% if selected_exam_id == ex.id %}selected{% endif %}>{{ ex.title }} ({{ ex.subject.code }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary w-100">Filter</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+<div class="sis-card p-4">
+  <h6 class="fw-semibold mb-3">Academic Results ({{ results|length }})</h6>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small mb-0">
+      <thead class="table-light">
+        <tr>
+          {% if not student %}<th>Reg ID</th><th>Student</th>{% endif %}
+          <th>Examination</th>
+          <th>Subject</th>
+          <th>Marks</th>
+          <th>Percentage</th>
+          <th>Grade</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr>
+          {% if not student %}
+          <td class="fw-semibold">{{ r.student.registration_id }}</td>
+          <td>{{ r.student.full_name }}</td>
+          {% endif %}
+          <td>{{ r.examination.title }}</td>
+          <td>{{ r.subject.code }} — {{ r.subject.name }}</td>
+          <td>{{ r.marks_obtained }} / {{ r.max_marks }}</td>
+          <td>{{ r.percentage }}%</td>
+          <td class="fw-bold">{{ r.grade }}</td>
+          <td><span class="badge text-bg-{{ 'success' if r.status == 'Pass' else 'danger' }}">{{ r.status }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center text-muted py-4">No published results available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

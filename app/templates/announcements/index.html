@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Announcements | SIMS{% endblock %}
+{% block page_title %}Institutional Announcements{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  {% if current_user.role in ['admin', 'faculty'] %}
+  <div class="col-lg-4">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Publish Announcement</h6>
+      <form method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create">
+        <div class="mb-2">
+          <label class="form-label small">Title *</label>
+          <input type="text" name="title" class="form-control" required>
+        </div>
+        <div class="row g-2 mb-2">
+          <div class="col-6">
+            <label class="form-label small">Category</label>
+            <select name="category" class="form-select">
+              <option value="General">General</option>
+              <option value="Examination">Examination</option>
+              <option value="Attendance">Attendance</option>
+              <option value="Fee">Fee</option>
+              <option value="Academic">Academic</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small">Audience</label>
+            <select name="target_role" class="form-select">
+              <option value="all">All Users</option>
+              <option value="student">Students</option>
+              <option value="faculty">Faculty</option>
+              <option value="admin">Admins</option>
+            </select>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small">Message Content *</label>
+          <textarea name="content" rows="4" class="form-control" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Publish Notice</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="{{ 'col-lg-8' if current_user.role in ['admin', 'faculty'] else 'col-12' }}">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Notice Board ({{ announcements|length }})</h6>
+      {% for ann in announcements %}
+      <div class="border rounded-3 p-3 mb-3 {{ 'bg-light opacity-75' if not ann.is_active else '' }}">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+          <div>
+            <h6 class="fw-bold mb-1">{{ ann.title }}</h6>
+            <div class="small text-muted mb-2">
+              <span class="badge text-bg-primary-subtle text-primary me-1">{{ ann.category }}</span>
+              <span class="badge text-bg-light border me-1">Target: {{ ann.target_role|title }}</span>
+              <span>{{ ann.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+          </div>
+          {% if current_user.role in ['admin', 'faculty'] %}
+          <form method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="toggle">
+            <input type="hidden" name="ann_id" value="{{ ann.id }}">
+            <button type="submit" class="btn btn-sm btn-outline-secondary">
+              {{ 'Archive' if ann.is_active else 'Restore' }}
+            </button>
+          </form>
+          {% endif %}
+        </div>
+        <p class="mb-0 small">{{ ann.content }}</p>
+      </div>
+      {% else %}
+      <div class="text-muted small">No announcements posted yet.</div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

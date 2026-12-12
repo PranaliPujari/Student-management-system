@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ payment.receipt_number }} | SIMS{% endblock %}
+{% block page_title %}Official Payment Receipt{% endblock %}
+
+{% block content %}
+<div class="sis-card p-4 p-md-5 mx-auto" style="max-width: 720px;">
+  <div class="d-flex justify-content-between align-items-start border-bottom pb-3 mb-4">
+    <div>
+      <h4 class="fw-bold mb-0">SIMS Institution</h4>
+      <div class="text-muted small">Student Information Management System — Official Fee Receipt</div>
+    </div>
+    <div class="text-end">
+      <div class="fw-bold text-primary fs-5">{{ payment.receipt_number }}</div>
+      <div class="small text-muted">Date: {{ payment.payment_date }}</div>
+    </div>
+  </div>
+
+  <div class="row g-3 small mb-4">
+    <div class="col-sm-6">
+      <div class="text-muted">Student Name</div>
+      <div class="fw-semibold">{{ payment.student.full_name }}</div>
+      <div class="text-muted mt-2">Registration ID</div>
+      <div class="fw-semibold">{{ payment.student.registration_id }}</div>
+    </div>
+    <div class="col-sm-6">
+      <div class="text-muted">Course &amp; Department</div>
+      <div class="fw-semibold">{{ payment.student.course.name }} ({{ payment.student.department.code }})</div>
+      <div class="text-muted mt-2">Payment Method / Ref</div>
+      <div class="fw-semibold">{{ payment.payment_method }} {{ '(' + payment.transaction_ref + ')' if payment.transaction_ref else '' }}</div>
+    </div>
+  </div>
+
+  <table class="table table-bordered small mb-4">
+    <thead class="table-light">
+      <tr>
+        <th>Fee Description</th>
+        <th>Semester</th>
+        <th class="text-end">Amount Paid</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>{{ payment.fee.title }}</td>
+        <td>Semester {{ payment.fee.semester }} ({{ payment.fee.academic_year }})</td>
+        <td class="text-end fw-bold">${{ "{:,.2f}".format(payment.amount_paid) }}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="d-flex justify-content-between align-items-center small">
+    <div>
+      Status: <span class="badge text-bg-{{ 'success' if payment.status == 'Paid' else 'warning' }}">{{ payment.status }}</span>
+      {% if payment.notes %}<span class="text-muted ms-2">Note: {{ payment.notes }}</span>{% endif %}
+    </div>
+    <div class="no-print d-flex gap-2">
+      <button onclick="window.print()" class="btn btn-primary btn-sm"><i class="bi bi-printer me-1"></i> Print Receipt</button>
+      <a href="{{ url_for('fees.payments') }}" class="btn btn-outline-secondary btn-sm">Back</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

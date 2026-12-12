@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Marks Entry | SIMS{% endblock %}
+{% block page_title %}Examination Marks Entry{% endblock %}
+
+{% block content %}
+<div class="sis-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div>
+      <h5 class="fw-bold mb-1">{{ exam.title }}</h5>
+      <div class="text-muted small">
+        {{ exam.subject.code }} — {{ exam.subject.name }} &bull; Date: {{ exam.exam_date }} &bull; Max Marks: {{ exam.max_marks }} &bull; Pass Marks: {{ exam.pass_marks }}
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('exams.toggle_publish', exam_id=exam.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-{{ 'warning' if exam.is_published else 'success' }} btn-sm">
+        {{ 'Unpublish Results' if exam.is_published else 'Publish Results to Students' }}
+      </button>
+    </form>
+  </div>
+</div>
+
+<div class="sis-card p-4">
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle small">
+        <thead class="table-light">
+          <tr>
+            <th>Reg ID</th>
+            <th>Student Name</th>
+            <th style="width: 150px;">Marks (0 - {{ exam.max_marks }})</th>
+            <th>Grade / Status</th>
+            <th>Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for st in students %}
+          {% set res = existing_results.get(st.id) %}
+          <tr>
+            <td class="fw-semibold">{{ st.registration_id }}</td>
+            <td>{{ st.full_name }}</td>
+            <td>
+              <input type="number" step="0.5" min="0" max="{{ exam.max_marks }}" name="marks_{{ st.id }}" class="form-control form-control-sm" value="{{ res.marks_obtained if res else '' }}">
+            </td>
+            <td>
+              {% if res %}
+                <span class="fw-bold me-1">{{ res.grade }}</span>
+                <span class="badge text-bg-{{ 'success' if res.status == 'Pass' else 'danger' }}">{{ res.status }} ({{ res.percentage }}%)</span>
+              {% else %}
+                <span class="text-muted">Not graded</span>
+              {% endif %}
+            </td>
+            <td>
+              <input type="text" name="remarks_{{ st.id }}" class="form-control form-control-sm" value="{{ res.remarks if res and res.remarks else '' }}" placeholder="Optional remarks">
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No students enrolled in this subject.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% if students %}
+    <button type="submit" class="btn btn-primary px-4 mt-2">Save &amp; Calculate Results</button>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Attendance Records | SIMS{% endblock %}
+{% block page_title %}Attendance Overview{% endblock %}
+
+{% block content %}
+{% if students %}
+<div class="sis-card p-4 mb-4">
+  <form method="GET" class="row g-2 align-items-end">
+    <div class="col-md-6">
+      <label class="form-label small text-muted">Select Student</label>
+      <select name="student_id" class="form-select">
+        {% for s in students %}
+        <option value="{{ s.id }}" {% if student and student.id == s.id %}selected{% endif %}>
+          {{ s.registration_id }} — {{ s.full_name }} ({{ s.course.code }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <button type="submit" class="btn btn-primary w-100">View</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% if student %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="text-muted small">Overall Percentage</div>
+      <div class="fs-3 fw-bold text-{{ 'danger' if overall.total > 0 and overall.percentage < threshold else 'success' }}">{{ overall.percentage }}%</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="text-muted small">Present</div>
+      <div class="fs-3 fw-bold text-success">{{ overall.present }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="text-muted small">Absent</div>
+      <div class="fs-3 fw-bold text-danger">{{ overall.absent }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="kpi-card">
+      <div class="text-muted small">On Leave</div>
+      <div class="fs-3 fw-bold text-warning">{{ overall.on_leave }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Subject-Wise Attendance</h6>
+      {% for row in subject_rows %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small mb-1">
+          <span>{{ row.subject.code }} — {{ row.subject.name }}</span>
+          <span class="fw-semibold">{{ row.stats.percentage }}%</span>
+        </div>
+        <div class="progress" style="height: 8px;">
+          <div class="progress-bar bg-{{ 'danger' if row.stats.total > 0 and row.stats.percentage < threshold else 'success' }}" style="width: {{ row.stats.percentage }}%;"></div>
+        </div>
+      </div>
+      {% else %}
+      <div class="text-muted small">No subjects found.</div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Daily Log</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle small mb-0">
+          <thead class="table-light"><tr><th>Date</th><th>Subject</th><th>Status</th><th>Remarks</th></tr></thead>
+          <tbody>
+            {% for r in recent_records %}
+            <tr>
+              <td>{{ r.date }}</td>
+              <td>{{ r.subject.code }} — {{ r.subject.name }}</td>
+              <td>
+                <span class="badge text-bg-{{ 'success' if r.status == 'Present' else ('danger' if r.status == 'Absent' else 'warning') }}">{{ r.status }}</span>
+              </td>
+              <td>{{ r.remarks or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted py-3">No attendance records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

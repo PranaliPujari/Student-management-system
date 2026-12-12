@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Examinations | SIMS{% endblock %}
+{% block page_title %}Examinations &amp; Schedules{% endblock %}
+
+{% block content %}
+<div class="sis-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="fw-semibold mb-0">Examination Schedule ({{ exams|length }})</h6>
+    {% if current_user.role in ['admin', 'faculty'] %}
+    <a href="{{ url_for('exams.create_exam') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i> Create Examination
+    </a>
+    {% endif %}
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Title</th>
+          <th>Subject</th>
+          <th>Date &amp; Time</th>
+          <th>Room</th>
+          <th>Marks (Pass/Max)</th>
+          <th>Results</th>
+          {% if current_user.role in ['admin', 'faculty'] %}
+          <th class="text-end">Actions</th>
+          {% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for ex in exams %}
+        <tr>
+          <td>
+            <div class="fw-semibold">{{ ex.title }}</div>
+            <div class="text-muted">{{ ex.exam_type }} &bull; {{ ex.course.code }} Sem {{ ex.semester }}</div>
+          </td>
+          <td>{{ ex.subject.code }} — {{ ex.subject.name }}</td>
+          <td>
+            <div>{{ ex.exam_date }}</div>
+            <div class="text-muted">{{ ex.start_time or '' }} {{ '- ' + ex.end_time if ex.end_time else '' }}</div>
+          </td>
+          <td>{{ ex.room or 'TBA' }}</td>
+          <td>{{ ex.pass_marks }} / {{ ex.max_marks }}</td>
+          <td>
+            <span class="badge text-bg-{{ 'success' if ex.is_published else 'secondary' }}">
+              {{ 'Published' if ex.is_published else 'Unpublished' }}
+            </span>
+          </td>
+          {% if current_user.role in ['admin', 'faculty'] %}
+          <td class="text-end">
+            <div class="d-flex flex-wrap justify-content-end gap-1">
+              <a href="{{ url_for('exams.enter_marks', exam_id=ex.id) }}" class="btn btn-sm btn-outline-primary">Enter Marks</a>
+              <form method="POST" action="{{ url_for('exams.toggle_publish', exam_id=ex.id) }}" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-outline-{{ 'warning' if ex.is_published else 'success' }}">
+                  {{ 'Unpublish' if ex.is_published else 'Publish' }}
+                </button>
+              </form>
+            </div>
+          </td>
+          {% endif %}
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No examinations found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

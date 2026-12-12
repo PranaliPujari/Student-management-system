@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}{{ member.full_name }} | SIMS{% endblock %}
+{% block page_title %}Faculty Profile{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sis-card p-4 text-center">
+      {% if member.photo_path %}
+        <img src="{{ url_for('static', filename=member.photo_path) }}" class="avatar-lg mx-auto mb-3" alt="">
+      {% else %}
+        <div class="avatar-lg mx-auto mb-3">{{ member.first_name[0] }}{{ member.last_name[0] }}</div>
+      {% endif %}
+      <h5 class="fw-bold mb-1">{{ member.full_name }}</h5>
+      <div class="text-primary fw-semibold mb-2">{{ member.employee_id }}</div>
+      <span class="badge text-bg-{{ 'success' if member.status == 'active' else 'secondary' }} mb-3">{{ member.status|title }}</span>
+
+      <div class="text-start small border-top pt-3">
+        <div class="mb-2"><strong>Department:</strong> {{ member.department.name }}</div>
+        <div class="mb-2"><strong>Designation:</strong> {{ member.designation or '—' }}</div>
+        <div class="mb-2"><strong>Qualification:</strong> {{ member.qualification or '—' }}</div>
+        <div class="mb-2"><strong>Email:</strong> {{ member.email }}</div>
+        <div class="mb-2"><strong>Phone:</strong> {{ member.phone or '—' }}</div>
+        <div class="mb-2"><strong>Joining Date:</strong> {{ member.joining_date or '—' }}</div>
+      </div>
+
+      {% if current_user.role == 'admin' %}
+      <div class="mt-3 d-grid">
+        <a href="{{ url_for('faculty.edit_faculty', faculty_id=member.id) }}" class="btn btn-primary btn-sm">Edit Faculty &amp; Assignments</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sis-card p-4 mb-4">
+      <h6 class="fw-semibold mb-3">Assigned Subjects</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light"><tr><th>Code</th><th>Subject</th><th>Course</th><th>Semester</th><th>Credits</th></tr></thead>
+          <tbody>
+            {% for s in assigned_subjects %}
+            <tr>
+              <td class="fw-semibold">{{ s.code }}</td>
+              <td>{{ s.name }}</td>
+              <td>{{ s.course.code }}</td>
+              <td>Sem {{ s.semester }}</td>
+              <td>{{ s.credits }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-muted text-center">No subjects assigned yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3">Teaching Timetable</h6>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light"><tr><th>Day</th><th>Time</th><th>Subject</th><th>Room</th></tr></thead>
+          <tbody>
+            {% for t in timetable_entries %}
+            <tr>
+              <td>{{ t.day_of_week }}</td>
+              <td>{{ t.start_time }} - {{ t.end_time }}</td>
+              <td>{{ t.subject.code }} — {{ t.subject.name }}</td>
+              <td>{{ t.classroom or 'TBA' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-muted text-center">No classes scheduled.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

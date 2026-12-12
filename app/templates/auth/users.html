@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}User Accounts | SIMS{% endblock %}
+{% block page_title %}User Account Management{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="sis-card p-4">
+      <h6 class="fw-semibold mb-3"><i class="bi bi-person-plus me-1"></i> Create Administrator Account</h6>
+      <form method="POST" class="needs-validation" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="create_admin">
+        <div class="mb-2">
+          <label class="form-label small">Username</label>
+          <input type="text" name="username" class="form-control" required>
+        </div>
+        <div class="mb-2">
+          <label class="form-label small">Email</label>
+          <input type="email" name="email" class="form-control" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small">Initial Password</label>
+          <input type="password" name="password" class="form-control" minlength="6" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Create Admin User</button>
+      </form>
+      <hr>
+      <div class="small text-muted">
+        Note: Student and Faculty login accounts are automatically created when registering a student or adding a faculty member.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="sis-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h6 class="fw-semibold mb-0">System Users ({{ users|length }})</h6>
+        <div class="btn-group btn-group-sm">
+          <a href="{{ url_for('auth.manage_users') }}" class="btn btn-outline-secondary {% if not role_filter %}active{% endif %}">All</a>
+          <a href="{{ url_for('auth.manage_users', role='admin') }}" class="btn btn-outline-secondary {% if role_filter=='admin' %}active{% endif %}">Admin</a>
+          <a href="{{ url_for('auth.manage_users', role='faculty') }}" class="btn btn-outline-secondary {% if role_filter=='faculty' %}active{% endif %}">Faculty</a>
+          <a href="{{ url_for('auth.manage_users', role='student') }}" class="btn btn-outline-secondary {% if role_filter=='student' %}active{% endif %}">Student</a>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small">
+          <thead class="table-light">
+            <tr>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Status</th>
+              <th>Last Login</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for u in users %}
+            <tr>
+              <td class="fw-medium">{{ u.username }}</td>
+              <td>{{ u.email }}</td>
+              <td><span class="badge text-bg-secondary text-uppercase">{{ u.role }}</span></td>
+              <td>
+                {% if u.is_active %}
+                  <span class="badge text-bg-success">Active</span>
+                {% else %}
+                  <span class="badge text-bg-danger">Inactive</span>
+                {% endif %}
+              </td>
+              <td>{{ u.last_login.strftime('%Y-%m-%d %H:%M') if u.last_login else 'Never' }}</td>
+              <td>
+                <div class="d-flex gap-1">
+                  <form method="POST" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="toggle_status">
+                    <input type="hidden" name="user_id" value="{{ u.id }}">
+                    <button type="submit" class="btn btn-sm btn-outline-warning">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+                  </form>
+                  <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#resetPwModal{{ u.id }}">Reset PW</button>
+                </div>
+
+                <div class="modal fade" id="resetPwModal{{ u.id }}" tabindex="-1">
+                  <div class="modal-dialog modal-sm">
+                    <form method="POST" class="modal-content">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="action" value="reset_password">
+                      <input type="hidden" name="user_id" value="{{ u.id }}">
+                      <div class="modal-header">
+                        <h6 class="modal-title">Reset Password: {{ u.username }}</h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                      </div>
+                      <div class="modal-body">
+                        <input type="password" name="new_password" class="form-control" placeholder="New password (6+ chars)" minlength="6" required>
+                      </div>
+                      <div class="modal-footer">
+                        <button type="submit" class="btn btn-primary btn-sm">Save</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

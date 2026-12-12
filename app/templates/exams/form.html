@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Create Examination | SIMS{% endblock %}
+{% block page_title %}Schedule Examination{% endblock %}
+
+{% block content %}
+<div class="sis-card p-4" style="max-width: 780px;">
+  <form method="POST" class="needs-validation" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="row g-3">
+      <div class="col-md-8">
+        <label class="form-label">Examination Title *</label>
+        <input type="text" name="title" class="form-control" placeholder="e.g. Final Theory Exam - CS301" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label">Exam Type</label>
+        <select name="exam_type" class="form-select">
+          <option value="Midterm">Midterm</option>
+          <option value="Final" selected>Final</option>
+          <option value="Internal">Internal</option>
+          <option value="Practical">Practical</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Subject *</label>
+        <select name="subject_id" class="form-select" required>
+          <option value="">Select Subject...</option>
+          {% for sub in subjects %}
+          <option value="{{ sub.id }}">{{ sub.code }} — {{ sub.name }} ({{ sub.course.code }} S{{ sub.semester }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Exam Date *</label>
+        <input type="date" name="exam_date" class="form-control" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Academic Year</label>
+        <input type="text" name="academic_year" class="form-control" value="2026-2027">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Start Time</label>
+        <input type="text" name="start_time" class="form-control" placeholder="09:30">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">End Time</label>
+        <input type="text" name="end_time" class="form-control" placeholder="12:30">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Room</label>
+        <input type="text" name="room" class="form-control" placeholder="A-101">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Max Marks</label>
+        <input type="number" name="max_marks" class="form-control" value="100" min="1">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">Pass Marks</label>
+        <input type="number" name="pass_marks" class="form-control" value="40" min="1">
+      </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+      <button type="submit" class="btn btn-primary px-4">Create Examination</button>
+      <a href="{{ url_for('exams.list_exams') }}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
